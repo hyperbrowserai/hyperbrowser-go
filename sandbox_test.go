@@ -745,7 +745,10 @@ func TestSandboxIsSafeForConcurrentUse(t *testing.T) {
 		go func() { defer group.Done(); _ = sandbox.Info() }()
 		go func() {
 			defer group.Done()
-			for range process.Stream(ctx, SandboxProcessStreamParams{}) {
+			for _, err := range process.Stream(ctx, SandboxProcessStreamParams{}) {
+				if err != nil {
+					t.Error(err)
+				}
 				_ = process.Info()
 			}
 		}()

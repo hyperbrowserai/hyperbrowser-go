@@ -255,7 +255,8 @@ func TestIteratorStops(t *testing.T) {
 	page := reply{Body: `{"sessions":[{"id":"a"},{"id":"b"}],"totalCount":4,"perPage":2}`}
 	t.Run("on break", func(t *testing.T) {
 		api := newFakeAPI(t, page)
-		for range api.client().Sessions.All(ctx, SessionListParams{}) {
+		for _, err := range api.client().Sessions.All(ctx, SessionListParams{}) {
+			noError(t, err)
 			break
 		}
 		if n := len(api.received()); n != 1 {

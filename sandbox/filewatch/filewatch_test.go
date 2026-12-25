@@ -86,7 +86,10 @@ func TestEventsStops(t *testing.T) {
 		closed <- struct{}{}
 	}
 	files := watch(t, serve)
-	for range Events(t.Context(), files, EventsParams{}) {
+	for _, err := range Events(t.Context(), files, EventsParams{}) {
+		if err != nil {
+			t.Error(err)
+		}
 		break
 	}
 	<-closed

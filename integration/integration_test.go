@@ -1,8 +1,8 @@
 //go:build integration
 
 // Package integration tests the SDK against the live API. It needs
-// HYPERBROWSER_API_KEY, for a team that has volumes enabled, and removes
-// everything that it creates.
+// HYPERBROWSER_API_KEY, for a team that has volumes and secrets enabled, and
+// removes everything that it creates.
 package integration
 
 import (
@@ -202,5 +202,65 @@ func TestVolume(t *testing.T) {
 	}
 	if _, err := client.Volumes.Get(ctx, volume.ID); !isNotFound(err) {
 		t.Errorf("get after delete: %v", err)
+	}
+}
+
+func newSandbox(ctx context.Context, t *testing.T, client *hyperbrowser.Client) *hyperbrowser.Sandbox {
+	t.Helper()
+	sandbox, err := client.Sandboxes.Create(ctx, hyperbrowser.SandboxCreateParams{
+		ImageName: "node", TimeoutMinutes: hyperbrowser.Int(5),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cleanUp(t, func(ctx context.Context) error {
+		_, err := sandbox.Stop(ctx)
+		return err
+	})
+	return sandbox
+}
+
+func TestSandbox(t *testing.T) {
+	ctx, client := newClient(t)
+	sandbox := newSandbox(ctx, t, client)
+	const path, text = "/tmp/go-sdk-test.txt", "hello from Go"
+	if _, err := sandbox.Files.Write(ctx, path, []byte(text), hyperbrowser.SandboxFileWriteParams{}); err != nil {
+		t.Fatal(err)
+	}
+	if file, err := sandbox.Files.Read(ctx, path, hyperbrowser.SandboxFileReadParams{}); err != nil {
+		t.Error(err)
+	} else if string(file.Data) != text {
+		t.Errorf("file = %q", file.Data)
+	}
+	result, err := sandbox.Exec(ctx, hyperbrowser.SandboxExecParams{Command: "cat " + path})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !result.Success() || result.Stdout != text {
+		t.Errorf("result = %+v", result)
+	}
+}
+
+// TestSecret proves that the server can decrypt what the SDK encrypted, by
+// comparing the value inside a sandbox.
+func TestSecret(t *testing.T) {
+	ctx, client := newClient(t)
+	name, value := uniqueName(), uniqueName()
+	cleanUp(t, func(ctx context.Context) error {
+		_, err := client.Secrets.Delete(ctx, name)
+		return err
+	})
+	if _, err := client.Secrets.Create(ctx, hyperbrowser.SecretCreateParams{Name: name, Value: []byte(value)}); err != nil {
+		t.Fatal(err)
+	}
+	result, err := newSandbox(ctx, t, client).Exec(ctx, hyperbrowser.SandboxExecParams{
+		Command: `test "$GO_SDK_TEST" = ` + value,
+		Secrets: map[string]hyperbrowser.SecretReference{"GO_SDK_TEST": hyperbrowser.SecretRef(name)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !result.Success() {
+		t.Errorf("the command did not get the secret's value: %+v", result)
 	}
 }

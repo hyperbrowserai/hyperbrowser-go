@@ -1,15 +1,18 @@
 name: Integration Tests
 
 on:
-  pull_request:
+  push:
     branches: [main]
-  merge_group:
-    types: [checks_requested]
+  workflow_call:
+    secrets:
+      HYPERBROWSER_API_KEY:
+        required: true
   workflow_dispatch:
 
+# A canceled run would leave what it created behind.
 concurrency:
   group: go-integration-tests-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -20,23 +23,16 @@ jobs:
     runs-on: ubuntu-24.04
 
     steps:
-      - name: PR placeholder
-        if: github.event_name == 'pull_request'
-        run: echo "Integration tests run only in the merge queue."
-
       - name: Check out repository
-        if: github.event_name != 'pull_request'
         uses: actions/checkout@v7
 
       - name: Set up Go
-        if: github.event_name != 'pull_request'
         uses: actions/setup-go@v7
         with:
           go-version: stable
           cache-dependency-path: integration/go.sum
 
       - name: Run integration tests
-        if: github.event_name != 'pull_request'
         working-directory: integration
         env:
           HYPERBROWSER_API_KEY: ${{ secrets.HYPERBROWSER_API_KEY }}

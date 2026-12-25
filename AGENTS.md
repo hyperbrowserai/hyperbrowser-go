@@ -50,5 +50,6 @@ dependencies stay out of the SDK's `go.mod`.
 
 1. In a pull request, set `internal/version` and add the version to
    `CHANGELOG.md`.
-2. After the merge, tag that commit of main `vX.Y.Z`. The release workflow tests
-   it, creates the GitHub release and asks the Go module proxy to index it.
+2. After the merge, run the Release workflow on main. It runs all checks and the
+   live tests, and only then creates the tag and the GitHub release. Never push a
+   version tag by hand: Go keeps a published version for good.

@@ -1,0 +1,17 @@
+version: "2"
+linters:
+  enable:
+    - errorlint
+    - misspell
+    - nolintlint
+    - unconvert
+  exclusions:
+    presets:
+      - std-error-handling # Unchecked Close and Print errors.
+    rules:
+      - path: _test\.go # checkError returns the error for tests that look closer.
+        source: checkError
+        linters: [errcheck]
+formatters:
+  enable:
+    - gofmt

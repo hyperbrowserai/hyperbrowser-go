@@ -353,6 +353,7 @@ func TestProcessReference(t *testing.T) {
 	var fixture struct {
 		Processes []struct {
 			Name   string
+			Limit  int
 			Events []struct {
 				Event string
 				Data  json.RawMessage
@@ -373,9 +374,6 @@ func TestProcessReference(t *testing.T) {
 		t.Fatalf("only %d cases", len(fixture.Processes))
 	}
 	for _, test := range fixture.Processes {
-		if test.Error != nil && test.Error.Code == "output_limit_exceeded" {
-			continue // Exec has no limit.
-		}
 		t.Run(test.Name, func(t *testing.T) {
 			var stream strings.Builder
 			stream.WriteString("event: started\ndata: {\"id\":\"p\",\"status\":\"running\"}\n\n")
@@ -384,7 +382,7 @@ func TestProcessReference(t *testing.T) {
 			}
 			api := newFakeAPI(t, reply{ContentType: "text/event-stream", Body: stream.String()})
 			result, err := testSandbox(api.client(), api.URL).
-				Exec(context.Background(), SandboxExecParams{Command: "x"})
+				Exec(context.Background(), SandboxExecParams{Command: "x", MaxOutputBytes: test.Limit})
 			if test.Error != nil {
 				got := checkError(t, err, test.Error.Code, "")
 				checkContains(t, "details", decodeJSON(t, string(got.Details)), any(test.Error.Details))

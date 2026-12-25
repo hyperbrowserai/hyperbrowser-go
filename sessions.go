@@ -462,11 +462,8 @@ const (
 
 // SessionEvaluateCaptchaParams are options for SessionsService.EvaluateCaptcha.
 type SessionEvaluateCaptchaParams struct {
-	// Captcha limits the check to one kind. CaptchaType and Text are other
-	// names the API accepts for it.
-	Captcha     CaptchaType `json:"captcha,omitzero"`
-	CaptchaType CaptchaType `json:"captchaType,omitzero"`
-	Text        CaptchaType `json:"text,omitzero"`
+	// Captcha limits the check to one kind.
+	Captcha CaptchaType `json:"captcha,omitzero"`
 	// Iterations is how many times to check, up to MaxIterations.
 	Iterations         *int                `json:"iterations,omitzero"`
 	MaxIterations      *int                `json:"maxIterations,omitzero"`

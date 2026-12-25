@@ -34,7 +34,8 @@ dependencies stay out of the SDK's `go.mod`.
 - `context.Context` comes first. Ending it must stop the request and any polling.
 - Params are structs named `<Service><Method>Params`. An optional field uses
   `omitzero`, and is a pointer only if its zero value means something.
-- JSON names are the API's own. Enumerations are typed string constants.
+- JSON names are the API's own. Enumerations are typed string constants. Model names, countries
+  and states are plain strings, because those lists change.
 - A response embeds `response`, so that `RawJSON` works.
 - Only GET requests are retried.
 - Each new method needs a row in `endpoints_test.go`. `TestEveryMethodIsTested`

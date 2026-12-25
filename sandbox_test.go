@@ -319,7 +319,7 @@ func TestExecChecks(t *testing.T) {
 	sandbox := testSandbox(testClient("http://localhost"), "http://localhost")
 	secrets := map[string]SecretReference{"A": SecretRef("a")}
 	for _, params := range []SandboxExecParams{
-		{}, {Command: "x", Timeout: -1},
+		{}, {Command: "x", Timeout: -1}, {Command: "x", MaxOutputBytes: -1},
 		{Command: "x", Secrets: secrets, Timeout: 25 * time.Hour},
 		{Command: "x", Secrets: secrets, Env: map[string]string{"A": "1"}},
 	} {

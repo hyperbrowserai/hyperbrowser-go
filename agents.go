@@ -201,7 +201,8 @@ const (
 type HyperAgentStartParams struct {
 	Task    string            `json:"task"`
 	Version HyperAgentVersion `json:"version,omitzero"`
-	LLM     HyperAgentLLM     `json:"llm,omitzero"`
+	// LLM is a model name. The API reference lists them for each agent.
+	LLM string `json:"llm,omitzero"`
 	// SessionID runs the task in an existing session.
 	SessionID string `json:"sessionId,omitzero"`
 	MaxSteps  *int   `json:"maxSteps,omitzero"`
@@ -227,10 +228,11 @@ const (
 type BrowserUseStartParams struct {
 	Task    string            `json:"task"`
 	Version BrowserUseVersion `json:"version,omitzero"`
-	LLM     BrowserUseLLM     `json:"llm,omitzero"`
+	// LLM is a model name. The API reference lists them for each agent.
+	LLM string `json:"llm,omitzero"`
 	// PlannerLLM and PageExtractionLLM default to LLM.
-	PlannerLLM        BrowserUseLLM `json:"plannerLlm,omitzero"`
-	PageExtractionLLM BrowserUseLLM `json:"pageExtractionLlm,omitzero"`
+	PlannerLLM        string `json:"plannerLlm,omitzero"`
+	PageExtractionLLM string `json:"pageExtractionLlm,omitzero"`
 	// SessionID runs the task in an existing session.
 	SessionID           string `json:"sessionId,omitzero"`
 	ValidateOutput      *bool  `json:"validateOutput,omitzero"`
@@ -258,8 +260,9 @@ type BrowserUseStartParams struct {
 
 // ClaudeComputerUseStartParams describes a Claude computer use task.
 type ClaudeComputerUseStartParams struct {
-	Task string               `json:"task"`
-	LLM  ClaudeComputerUseLLM `json:"llm,omitzero"`
+	Task string `json:"task"`
+	// LLM is a model name. The API reference lists them for each agent.
+	LLM string `json:"llm,omitzero"`
 	// ReasoningEffort is low, medium, high, xhigh or max.
 	ReasoningEffort ReasoningEffort `json:"reasoningEffort,omitzero"`
 	// SessionID runs the task in an existing session.
@@ -278,7 +281,8 @@ type ClaudeComputerUseStartParams struct {
 // CUAStartParams describes an OpenAI computer use task.
 type CUAStartParams struct {
 	Task string `json:"task"`
-	LLM  CUALLM `json:"llm,omitzero"`
+	// LLM is a model name. The API reference lists them for each agent.
+	LLM string `json:"llm,omitzero"`
 	// ReasoningEffort is none, low, medium, high, xhigh or max.
 	ReasoningEffort ReasoningEffort `json:"reasoningEffort,omitzero"`
 	// SessionID runs the task in an existing session.
@@ -296,8 +300,9 @@ type CUAStartParams struct {
 
 // GeminiComputerUseStartParams describes a Gemini computer use task.
 type GeminiComputerUseStartParams struct {
-	Task string               `json:"task"`
-	LLM  GeminiComputerUseLLM `json:"llm,omitzero"`
+	Task string `json:"task"`
+	// LLM is a model name. The API reference lists them for each agent.
+	LLM string `json:"llm,omitzero"`
 	// ReasoningEffort is minimal, low, medium, high or xhigh.
 	ReasoningEffort ReasoningEffort `json:"reasoningEffort,omitzero"`
 	// SessionID runs the task in an existing session.
@@ -314,8 +319,9 @@ type GeminiComputerUseStartParams struct {
 
 // GrokComputerUseStartParams describes a Grok computer use task.
 type GrokComputerUseStartParams struct {
-	Task string             `json:"task"`
-	LLM  GrokComputerUseLLM `json:"llm,omitzero"`
+	Task string `json:"task"`
+	// LLM is a model name. The API reference lists them for each agent.
+	LLM string `json:"llm,omitzero"`
 	// ReasoningEffort is low, medium, high or xhigh.
 	ReasoningEffort ReasoningEffort `json:"reasoningEffort,omitzero"`
 	// SessionID runs the task in an existing session.
@@ -332,8 +338,9 @@ type GrokComputerUseStartParams struct {
 
 // MetaComputerUseStartParams describes a Meta computer use task.
 type MetaComputerUseStartParams struct {
-	Task string             `json:"task"`
-	LLM  MetaComputerUseLLM `json:"llm,omitzero"`
+	Task string `json:"task"`
+	// LLM is a model name. The API reference lists them for each agent.
+	LLM string `json:"llm,omitzero"`
 	// ReasoningEffort is minimal, low, medium, high, xhigh or max.
 	ReasoningEffort ReasoningEffort `json:"reasoningEffort,omitzero"`
 	// SessionID runs the task in an existing session.
@@ -350,10 +357,11 @@ type MetaComputerUseStartParams struct {
 
 // JevComputerUseStartParams describes a Jev computer use task.
 type JevComputerUseStartParams struct {
-	Task string            `json:"task"`
-	LLM  JevComputerUseLLM `json:"llm,omitzero"`
+	Task string `json:"task"`
+	// LLM is a model name. The API reference lists them for each agent.
+	LLM string `json:"llm,omitzero"`
 	// TextLLM is the model for steps that only need text.
-	TextLLM JevTextLLM `json:"textLlm,omitzero"`
+	TextLLM string `json:"textLlm,omitzero"`
 	// StartURL is the page to open first.
 	StartURL string `json:"startUrl,omitzero"`
 	// SessionID runs the task in an existing session.

@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"iter"
 	"math"
@@ -23,6 +24,8 @@ const (
 	waitChunk = 20 * time.Second
 	// killWait is how long Kill waits for the end.
 	killWait = 5 * time.Second
+	// defaultMaxOutputBytes is how much output Exec collects.
+	defaultMaxOutputBytes = 64 << 20
 	// maxSecretProcessTimeout is the API's limit for a command with secrets.
 	maxSecretProcessTimeout = 24 * time.Hour
 )
@@ -56,6 +59,10 @@ type SandboxExecParams struct {
 	Timeout time.Duration
 	// RunAs is the user to run as, such as "root".
 	RunAs string
+	// MaxOutputBytes is how much output Exec collects before it fails with the
+	// code "output_limit_exceeded". It defaults to 64 MiB. It does not apply to
+	// a command with secrets, whose output the sandbox limits.
+	MaxOutputBytes int
 
 	// Secrets, Vault and OnePassword set environment variables of this command
 	// only, from stored secrets. Anything that runs as the same user in the
@@ -98,6 +105,8 @@ func (p *SandboxExecParams) body() (processStartBody, error) {
 		return body, invalidRequest("Command is required")
 	case p.Timeout < 0:
 		return body, invalidRequest("Timeout must not be negative")
+	case p.MaxOutputBytes < 0:
+		return body, invalidRequest("MaxOutputBytes must not be negative")
 	case p.deliversSecrets() && p.Timeout > maxSecretProcessTimeout:
 		return body, invalidRequest("a command with secrets can run for at most %v", maxSecretProcessTimeout)
 	}
@@ -203,8 +212,8 @@ type SandboxProcess struct {
 // Exec runs a command and returns its result with all of its output. A command
 // that fails is not a Go error: check the result's ExitCode or Success.
 //
-// Ending ctx stops waiting and leaves the command running, so set
-// params.Timeout to end the command itself.
+// Ending ctx or reaching params.MaxOutputBytes leaves the command running, so
+// set params.Timeout to end the command itself.
 func (s *SandboxProcesses) Exec(ctx context.Context, params SandboxExecParams) (*SandboxProcessResult, error) {
 	body, err := params.body()
 	if err != nil {
@@ -220,10 +229,16 @@ func (s *SandboxProcesses) Exec(ctx context.Context, params SandboxExecParams) (
 	}
 	defer stream.Close()
 	var stdout, stderr strings.Builder
-	lastSeq := int64(0)
-	for event, err := range processEvents(stream, "", &lastSeq) {
+	limit := cmp.Or(params.MaxOutputBytes, defaultMaxOutputBytes)
+	id, lastSeq := "", int64(0)
+	for event, err := range processEvents(stream, &id, &lastSeq) {
 		if err != nil {
 			return nil, err
+		}
+		if stdout.Len()+stderr.Len()+len(event.Data) > limit {
+			failure := outputError(id, event.Seq-1, fmt.Sprintf("the command wrote more than MaxOutputBytes (%d)", limit))
+			failure.Code = "output_limit_exceeded"
+			return nil, failure
 		}
 		switch event.Type {
 		case SandboxProcessEventTypeStdout:
@@ -282,12 +297,13 @@ func (s *SandboxProcesses) Start(ctx context.Context, params SandboxExecParams) 
 	return &SandboxProcess{sandbox: s.sandbox, info: result.Process}, nil
 }
 
-// processEvents reads the output of a process until it ends. lastSeq is the
-// number of the last piece that was read, or -1 to accept any first piece.
-func processEvents(stream io.Reader, id string, lastSeq *int64) iter.Seq2[SandboxProcessEvent, error] {
+// processEvents reads the output of a process until it ends. It sets id when
+// the stream names the process. lastSeq is the number of the last piece that was
+// read, or -1 to accept any first piece.
+func processEvents(stream io.Reader, id *string, lastSeq *int64) iter.Seq2[SandboxProcessEvent, error] {
 	events := sse.NewReader(stream)
 	return func(yield func(SandboxProcessEvent, error) bool) {
-		fail := func(message string) { yield(SandboxProcessEvent{}, outputError(id, *lastSeq, message)) }
+		fail := func(message string) { yield(SandboxProcessEvent{}, outputError(*id, *lastSeq, message)) }
 		for {
 			raw, err := events.Next()
 			if errors.Is(err, io.EOF) {
@@ -302,7 +318,7 @@ func processEvents(stream io.Reader, id string, lastSeq *int64) iter.Seq2[Sandbo
 			case "started":
 				var info SandboxProcessInfo
 				_ = json.Unmarshal(raw.Data, &info)
-				id = info.ID
+				*id = info.ID
 			case "output":
 				event, err := decodeOutput(raw.Data)
 				if err != nil {
@@ -328,7 +344,7 @@ func processEvents(stream io.Reader, id string, lastSeq *int64) iter.Seq2[Sandbo
 			case "error":
 				var payload struct{ Error, Code string }
 				_ = json.Unmarshal(raw.Data, &payload)
-				failure := outputError(id, *lastSeq, cmp.Or(payload.Error, "the output stream failed"))
+				failure := outputError(*id, *lastSeq, cmp.Or(payload.Error, "the output stream failed"))
 				failure.Code = cmp.Or(payload.Code, failure.Code)
 				yield(SandboxProcessEvent{}, failure)
 				return
@@ -577,7 +593,7 @@ func (p *SandboxProcess) Stream(
 		}
 		defer stream.Close()
 		lastSeq := int64(-1)
-		for event, err := range processEvents(stream, id, &lastSeq) {
+		for event, err := range processEvents(stream, &id, &lastSeq) {
 			if event.Result != nil {
 				p.ended(event.Result)
 			}

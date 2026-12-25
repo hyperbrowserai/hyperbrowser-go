@@ -43,3 +43,8 @@ GET /secrets/public-key response.jwk.*: missing in Go # Copies of what the key s
 PUT /session/{}/update body.type: Go has a plain string, * # Set by the methods that use it.
 POST * body*.proxyCountry: Go has a plain string, * # A country code needs no constant.
 POST * body*.proxyState: Go has a plain string, * # A state code needs no constant.
+
+# Kept simple on purpose.
+POST /task/* body.*lm: Go has a plain string, * # A list of models would be out of date with each new one.
+POST /session/{}/captcha/evaluate body.captchaType: missing in Go # Another name for captcha.
+POST /session/{}/captcha/evaluate body.text: missing in Go # Another name for captcha.

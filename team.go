@@ -28,7 +28,7 @@ type UsageService struct{ core *core }
 // apply to the kind of job are nil.
 type JobUsage struct {
 	response
-	CreditsUsed            *float64 `json:"creditsUsed"`
+	CreditsUsed            *Credits `json:"creditsUsed"`
 	SuccessfulPagesScraped *int     `json:"successfulPagesScraped"`
 	NumTaskStepsCompleted  *int     `json:"numTaskStepsCompleted"`
 	InputTokens            *int     `json:"inputTokens"`

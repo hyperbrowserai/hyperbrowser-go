@@ -153,7 +153,10 @@ func (t *Transport) Send(ctx context.Context, req *Request) (*http.Response, err
 	if len(req.Query) > 0 {
 		target += "?" + req.Query.Encode()
 	}
-	body := req.Stream
+	var body io.Reader
+	if req.Stream != nil {
+		body = interruptible(ctx, req.Stream)
+	}
 	contentType := req.ContentType
 	if req.Body != nil {
 		encoded, err := Encode(req.Body)
@@ -186,6 +189,20 @@ func (t *Transport) Send(ctx context.Context, req *Request) (*http.Response, err
 		httpReq.Header.Set("User-Agent", t.UserAgent)
 	}
 	return t.HTTP.Do(httpReq)
+}
+
+// interruptible returns a reader whose Read ends with ctx even if a Read of r
+// does not. net/http otherwise waits for that. A goroutine that is stuck in r
+// ends when r returns.
+func interruptible(ctx context.Context, r io.Reader) io.Reader {
+	reader, writer := io.Pipe()
+	stop := context.AfterFunc(ctx, func() { writer.CloseWithError(ctx.Err()) })
+	go func() {
+		defer stop()
+		_, err := io.Copy(writer, r)
+		writer.CloseWithError(err)
+	}()
+	return reader
 }
 
 // Encode is json.Marshal without HTML escaping, so URLs and shell commands are

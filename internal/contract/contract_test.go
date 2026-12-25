@@ -313,7 +313,7 @@ func (c *checker) check(where string, goType types.Type, s *schema) {
 	c.seen[key] = true
 
 	switch name {
-	case "Time", "Timestamp", "ByteCount", "RawMessage", "any", "VaultReference", "map[string]any", "[]byte", "WebBotAuthParams":
+	case "Time", "Timestamp", "ByteCount", "Credits", "RawMessage", "any", "VaultReference", "map[string]any", "[]byte", "WebBotAuthParams":
 		return
 	}
 	variants := c.variants(s)

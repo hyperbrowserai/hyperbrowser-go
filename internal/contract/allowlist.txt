@@ -12,6 +12,7 @@ POST /task/* body.baseUrls: missing in the spec # The server accepts it for thes
 POST /task/hyper-agent body.enableVisualMode: missing in the spec # The server accepts it.
 POST /task/browser-use body.outputModelSchema: missing in the spec # The server accepts it.
 POST /web/fetch* body.fastMode: missing in the spec # The server accepts it.
+POST * body.scrapeOptions.screenshotOptions.waitFor: missing in the spec # The server accepts it.
 POST /web/* body.browser.solveCaptchas: Go has a bool, the spec has [string] # The server reads a boolean.
 GET /static-ips query.fromSubscription: * # A boolean, which has the same text in a query.
 

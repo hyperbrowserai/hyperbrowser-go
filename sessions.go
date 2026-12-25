@@ -77,10 +77,11 @@ type CaptchaSolverType string
 // CaptchaSolverTypeVisual solves captchas from what is on screen.
 const CaptchaSolverTypeVisual CaptchaSolverType = "visual"
 
-// ScreenConfig is a screen size in pixels.
+// ScreenConfig is a screen size in pixels. A session that is created with only
+// one of them gets the default for the other: 1280 by 720.
 type ScreenConfig struct {
-	Width  int `json:"width"`
-	Height int `json:"height"`
+	Width  int `json:"width,omitzero"`
+	Height int `json:"height,omitzero"`
 }
 
 // SessionProfile is the profile a session loads, and what it saves back.
@@ -293,9 +294,9 @@ type SessionLaunchState struct {
 // SessionCreditBreakdown splits a session's cost. A nil amount is not known
 // yet.
 type SessionCreditBreakdown struct {
-	CreditsUsed            *float64 `json:"creditsUsed"`
-	BrowserTimeCreditsUsed *float64 `json:"browserTimeCreditsUsed"`
-	ProxyDataCreditsUsed   *float64 `json:"proxyDataCreditsUsed"`
+	CreditsUsed            *Credits `json:"creditsUsed"`
+	BrowserTimeCreditsUsed *Credits `json:"browserTimeCreditsUsed"`
+	ProxyDataCreditsUsed   *Credits `json:"proxyDataCreditsUsed"`
 }
 
 // Session is a browser session.
@@ -314,7 +315,7 @@ type Session struct {
 	// Duration is the run time in milliseconds.
 	Duration          float64                 `json:"duration"`
 	LaunchState       *SessionLaunchState     `json:"launchState"`
-	CreditsUsed       *float64                `json:"creditsUsed"`
+	CreditsUsed       *Credits                `json:"creditsUsed"`
 	CreditBreakdown   *SessionCreditBreakdown `json:"creditBreakdown"`
 	DataConsumed      *ByteCount              `json:"dataConsumed"`
 	ProxyDataConsumed *ByteCount              `json:"proxyDataConsumed"`
@@ -573,7 +574,8 @@ func (s *SessionsService) GetDownloadsURL(ctx context.Context, id string) (*Sess
 type SessionUploadFileParams struct {
 	// FilePath is a local file to read.
 	FilePath string
-	// File is read to its end and not closed.
+	// File is read to its end and not closed. When the context ends, the call
+	// returns even if a Read is stuck, but a goroutine keeps waiting for it.
 	File io.Reader
 	// FileName is the name in the session. It defaults to FilePath's base name.
 	FileName string

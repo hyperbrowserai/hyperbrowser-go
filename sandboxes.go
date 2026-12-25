@@ -111,7 +111,7 @@ type SandboxInfo struct {
 	CreatedAt   time.Time  `json:"createdAt"`
 	UpdatedAt   time.Time  `json:"updatedAt"`
 	CloseReason string     `json:"closeReason"`
-	CreditsUsed *float64   `json:"creditsUsed"`
+	CreditsUsed *Credits   `json:"creditsUsed"`
 	Region      Region     `json:"region"`
 	// CPU is a number of vCPUs.
 	CPU            *int                  `json:"vcpus"`

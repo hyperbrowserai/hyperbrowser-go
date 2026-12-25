@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -50,6 +51,19 @@ func (b *ByteCount) UnmarshalJSON(data []byte) error {
 	value, err := parseInteger(data)
 	*b = ByteCount(value)
 	return err
+}
+
+// Credits is an amount of credits.
+type Credits float64
+
+// UnmarshalJSON accepts a number or a numeric string, since the API sends both.
+func (c *Credits) UnmarshalJSON(data []byte) error {
+	value, err := strconv.ParseFloat(strings.Trim(string(data), `"`), 64)
+	if err != nil {
+		return fmt.Errorf("%s is not a number", data)
+	}
+	*c = Credits(value)
+	return nil
 }
 
 func parseInteger(data []byte) (int64, error) {

@@ -65,6 +65,8 @@ type OutputFormat struct {
 	CropToContent          *bool `json:"cropToContent,omitzero"`
 	CropToContentMaxHeight *int  `json:"cropToContentMaxHeight,omitzero"`
 	CropToContentMinHeight *int  `json:"cropToContentMinHeight,omitzero"`
+	// WaitFor (screenshot) is how many milliseconds to wait before capturing.
+	WaitFor *int `json:"waitFor,omitzero"`
 	// HighQuality (screenshot) captures at a higher quality.
 	HighQuality *bool `json:"highQuality,omitzero"`
 }

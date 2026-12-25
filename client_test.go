@@ -584,14 +584,21 @@ func TestNumbersAsText(t *testing.T) {
 		A, B, C Timestamp
 		D       *Timestamp
 		E       ByteCount
+		F, G    Credits
 	}
-	noError(t, json.Unmarshal([]byte(`{"a":"1700000000000","b":1700000000000,"c":null,"d":null,"e":"1.5e3"}`), &got))
-	if got.A != got.B || got.A.Time().Unix() != 1700000000 || got.C != 0 || got.D != nil || got.E != 1500 {
+	noError(t, json.Unmarshal([]byte(`{"a":"1700000000000","b":1700000000000,"c":null,"d":null,"e":"1.5e3","f":"1.5000","g":2.5}`), &got))
+	if got.A != got.B || got.A.Time().Unix() != 1700000000 || got.C != 0 || got.D != nil || got.E != 1500 || got.F != 1.5 || got.G != 2.5 {
 		t.Errorf("got %+v", got)
 	}
 	if json.Unmarshal([]byte(`{"a":"soon"}`), &got) == nil {
 		t.Error("text that is not a number was accepted")
 	}
+}
+
+func TestScreenConfigWithOneSide(t *testing.T) {
+	encoded, err := json.Marshal(SessionCreateParams{Screen: &ScreenConfig{Width: 1920}})
+	noError(t, err)
+	checkJSON(t, "params", string(encoded), `{"screen":{"width":1920}}`)
 }
 
 func TestWebBotAuthParams(t *testing.T) {
@@ -612,5 +619,53 @@ func TestClientIsSafeForConcurrentUse(t *testing.T) {
 	}
 	for range 20 {
 		noError(t, <-done)
+	}
+}
+
+// stuckReader never returns data, like a pipe that nobody writes to.
+type stuckReader struct{ release chan struct{} }
+
+func (r stuckReader) Read([]byte) (int, error) {
+	<-r.release
+	return 0, io.EOF
+}
+
+// TestCancelStuckUpload checks that ending the context returns to the caller
+// even if the reader does not.
+func TestCancelStuckUpload(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
+	}))
+	t.Cleanup(server.Close)
+	release := make(chan struct{})
+	t.Cleanup(func() { close(release) })
+	client := testClient(server.URL)
+	reader := stuckReader{release}
+	for name, upload := range map[string]func(context.Context) error{
+		"extension": func(ctx context.Context) error {
+			_, err := client.Extensions.Create(ctx, ExtensionCreateParams{File: reader, FileName: "a.zip"})
+			return err
+		},
+		"session": func(ctx context.Context) error {
+			_, err := client.Sessions.UploadFile(ctx, "s", SessionUploadFileParams{File: reader, FileName: "a"})
+			return err
+		},
+		"sandbox": func(ctx context.Context) error {
+			_, err := testSandbox(client, server.URL).Files.Upload(ctx, "/a", reader)
+			return err
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(ctx, 50*time.Millisecond)
+			defer cancel()
+			done := make(chan error, 1)
+			go func() { done <- upload(ctx) }()
+			select {
+			case err := <-done:
+				checkError(t, err, "request_aborted", "deadline")
+			case <-time.After(2 * time.Second):
+				t.Fatal("the upload did not return")
+			}
+		})
 	}
 }

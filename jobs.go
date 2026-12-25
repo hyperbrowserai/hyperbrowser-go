@@ -39,6 +39,8 @@ type ScreenshotOptions struct {
 	CropToContent          *bool `json:"cropToContent,omitzero"`
 	CropToContentMaxHeight *int  `json:"cropToContentMaxHeight,omitzero"`
 	CropToContentMinHeight *int  `json:"cropToContentMinHeight,omitzero"`
+	// WaitFor is how many milliseconds to wait before capturing.
+	WaitFor *int `json:"waitFor,omitzero"`
 }
 
 // StorageState is browser storage to set before loading a page.

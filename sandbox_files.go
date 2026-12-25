@@ -262,7 +262,9 @@ type SandboxFileUploadResponse struct {
 }
 
 // Upload writes a file from data, which is sent as it is read. The client's
-// timeout applies to a pause in the upload, not to all of it.
+// timeout applies to a pause in the upload, not to all of it. When ctx ends, the
+// call returns even if a Read of data is stuck, but a goroutine keeps waiting
+// for that Read.
 func (s *SandboxFiles) Upload(ctx context.Context, path string, data io.Reader) (*SandboxFileUploadResponse, error) {
 	stream, err := s.sandbox.runtimeOpen(ctx, http.MethodPut, pathf("/sandbox/files/upload"), call{
 		query:       filePathQuery{Path: path, RunAs: s.runAs},

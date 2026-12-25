@@ -29,7 +29,8 @@ type Extension struct {
 type ExtensionCreateParams struct {
 	// FilePath is a local .zip file.
 	FilePath string
-	// File is read to its end and not closed.
+	// File is read to its end and not closed. When the context ends, the call
+	// returns even if a Read is stuck, but a goroutine keeps waiting for it.
 	File     io.Reader
 	FileName string
 	// Name is what the extension is listed as.

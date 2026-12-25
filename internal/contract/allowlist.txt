@@ -1,0 +1,44 @@
+# Known differences between the SDK and openapi.json, as contract_test.go prints
+# them, each with a reason. "*" stands for any text.
+
+# Operations that are left out.
+*/x402/*: missing in Go # Paid for per call with a crypto wallet instead of an API key.
+*/images/builds*: missing in Go # Building images needs Docker tooling. Use the hx CLI.
+GET /session/{}/recording: missing in the spec # The Node and Python SDKs have it too.
+
+# The API accepts more than the specification says.
+POST /task/* body.apiKeys.*: missing in the spec # All agents share one type. Each reads the keys that it can use.
+POST /task/* body.baseUrls: missing in the spec # The server accepts it for these agents.
+POST /task/hyper-agent body.enableVisualMode: missing in the spec # The server accepts it.
+POST /task/browser-use body.outputModelSchema: missing in the spec # The server accepts it.
+POST /web/fetch* body.fastMode: missing in the spec # The server accepts it.
+POST /web/* body.browser.solveCaptchas: Go has a bool, the spec has [string] # The server reads a boolean.
+GET /static-ips query.fromSubscription: * # A boolean, which has the same text in a query.
+
+# The API returns more than the specification says.
+* response.metadata: missing in the spec # The server returns it.
+* /session* response.closeReason: missing in the spec # The server returns it.
+* /session* response.creditBreakdown: missing in the spec # The server returns it.
+* /session* response.dataConsumed: missing in the spec # The server returns it.
+* /session* response.proxyDataConsumed: missing in the spec # The server returns it.
+* /session* response.duration: missing in the spec # The server returns it.
+* /session* response.liveDomain: missing in the spec # The server returns it.
+* /session* response.launchState.*: missing in the spec # The server returns the whole launch state.
+GET /session/{} response.credentials: missing in the spec # Listed under POST /session, which returns the same type.
+GET /session/{} response.vaults: missing in the spec # Listed under POST /session, which returns the same type.
+POST /session/{}/uploads response.originalName: missing in the spec # The server returns it.
+GET /sandbox/{} response.startupSecrets: missing in the spec # Listed under POST /sandbox, which returns the same type.
+GET /snapshots/{} response.snapshot.containsSecrets: missing in the spec # The server returns it.
+POST /sandbox/{}/processes response.process.args: missing in the spec # The runtime API returns it for the same type.
+* /vaults* response.entries{}.protection: missing in the spec # The server returns it.
+
+# Values that are not worth a type.
+* body*.version: Go has a plain string, the spec has the values latest # A nil Version means the latest one.
+POST /disks body.namespace: Go has a plain string, * # It has one value.
+* response.runtime.transport: Go has a plain string, * # It has one value.
+* response.capabilities.writableStorage: Go has a plain string, * # It has one value.
+GET /secrets/public-key response.*: Go has a plain string, * # The SDK checks these itself.
+GET /secrets/public-key response.jwk.*: missing in Go # Copies of what the key says outside the JWK.
+PUT /session/{}/update body.type: Go has a plain string, * # Set by the methods that use it.
+POST * body*.proxyCountry: Go has a plain string, * # A country code needs no constant.
+POST * body*.proxyState: Go has a plain string, * # A state code needs no constant.
